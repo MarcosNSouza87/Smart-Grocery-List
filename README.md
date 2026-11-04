@@ -98,15 +98,31 @@ npm run test
 
 ## 📍 Roadmap
 
-- [x] Project setup
-- [ ] Basic CRUD for lists and items
-- [ ] Authentication
-- [ ] Purchase history tracking
-- [ ] AI-powered quick add (free-text parsing)
-- [ ] Predictive suggestions
-- [ ] Real-time shared lists
-- [ ] Tests + CI
-- [ ] Deployment
+### 🖥️ Backend
+- [x] Project setup & Fastify API configuration
+- [x] Database modeling with Prisma 7 & SQLite
+- [x] JWT Authentication & Google Sign-In setup
+- [x] CRUD operations for Users, Lists, and Items
+- [x] Purchase history tracking (`HistoryItem`)
+- [x] Swagger API documentation setup
+- [x] Integration test suite (35 passing tests with Vitest)
+- [ ] AI-powered Quick Add endpoint (Claude API free-text parsing)
+- [ ] Predictive repurchase suggestions engine
+- [ ] Real-time shared list synchronization (Socket.io)
+- [ ] CI pipeline (GitHub Actions)
+- [ ] Deployment (Railway / Render)
+
+### 📱 Mobile
+- [x] Expo SDK 57 & Expo Router project setup
+- [x] Tailwind CSS integration via NativeWind
+- [x] Iconography configuration (`phosphor-react-native`)
+- [x] Web preview setup and baseline layout verification
+- [ ] HTTP API Client service (`src/services/api.ts` with `expo-secure-store`)
+- [ ] AuthContext for JWT state management & token persistence
+- [ ] Authentication screens (Login & Register)
+- [ ] Lists dashboard & Item management screens
+- [ ] AI Quick Add screen with real-time parsed item preview
+- [ ] Real-time synchronization hook (`useSharedList` with Socket.io)
 
 ## 📄 License
 
