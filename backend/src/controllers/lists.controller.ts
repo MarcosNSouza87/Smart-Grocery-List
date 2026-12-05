@@ -1,5 +1,6 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
 import { prisma } from '../models/prisma';
+import { ensureListAccess } from '../services/list-access.service';
 
 interface AuthPayload {
   sub: string;
@@ -39,6 +40,9 @@ export async function getMyLists(request: FastifyRequest, reply: FastifyReply) {
 
 export async function getListById(request: FastifyRequest, reply: FastifyReply) {
   const { id } = request.params as { id: string };
+  const { sub: userId } = request.user as AuthPayload;
+
+  if (!(await ensureListAccess(id, userId, reply))) return reply;
 
   const list = await prisma.list.findUnique({
     where: { id },
@@ -61,13 +65,7 @@ export async function updateList(request: FastifyRequest, reply: FastifyReply) {
     return reply.status(400).send({ error: 'Name is required' });
   }
 
-  const membership = await prisma.listMember.findUnique({
-    where: { userId_listId: { userId, listId: id } },
-  });
-
-  if (!membership) {
-    return reply.status(403).send({ error: 'You do not have access to this list' });
-  }
+  if (!(await ensureListAccess(id, userId, reply))) return reply;
 
   const list = await prisma.list.update({
     where: { id },
@@ -79,6 +77,9 @@ export async function updateList(request: FastifyRequest, reply: FastifyReply) {
 
 export async function deleteList(request: FastifyRequest, reply: FastifyReply) {
   const { id } = request.params as { id: string };
+  const { sub: userId } = request.user as AuthPayload;
+
+  if (!(await ensureListAccess(id, userId, reply))) return reply;
 
   await prisma.item.deleteMany({ where: { listId: id } });
   await prisma.listMember.deleteMany({ where: { listId: id } });
