@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ActivityIndicator, Alert, ScrollView } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ActivityIndicator, ScrollView } from 'react-native';
+import { Alert } from '../../../services/alert';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { apiFetch } from '../../../services/api';
 import { Sparkle, ArrowLeft, CheckCircle, Plus } from 'phosphor-react-native';
@@ -19,7 +20,7 @@ export default function QuickAddScreen() {
 
     try {
       setLoading(true);
-      // Chamada simulada para o endpoint de IA Quick-Add do backend Fastify
+      // TODO: endpoint ainda não existe no backend
       const response = await apiFetch<{ items: any[] }>(`/lists/${listId}/quick-add`, {
         method: 'POST',
         body: JSON.stringify({ text: prompt }),
@@ -28,14 +29,8 @@ export default function QuickAddScreen() {
       setParsedItems(response.items || []);
       Alert.alert('Sucesso!', 'Itens identificados e categorizados pela IA.');
     } catch (error: any) {
-      // Fallback visual caso o endpoint ainda esteja a ser ajustado no backend
-      Alert.alert('Aviso', error.message || 'Processamento realizado localmente.');
-      // Simulando itens parseados para teste visual imediato
-      setParsedItems([
-        { name: 'Leite Integral', quantity: 2, unit: 'L', category: 'Laticínios' },
-        { name: 'Pão de Forma', quantity: 1, unit: 'un', category: 'Padaria' },
-        { name: 'Maçã Gala', quantity: 6, unit: 'un', category: 'Hortifrúti' },
-      ]);
+      setParsedItems([]);
+      Alert.alert('Erro', error.message || 'Não foi possível processar o texto.');
     } finally {
       setLoading(false);
     }

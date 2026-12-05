@@ -13,7 +13,11 @@ import { itemsRoutes } from './routes/items.routes';
 export async function buildApp() {
   const app = Fastify({ logger: false });
 
-  await app.register(cors, { origin: '*' });
+  await app.register(cors, {
+    origin: '*',
+    // The plugin only allows GET, HEAD and POST by default
+    methods: ['GET', 'HEAD', 'POST', 'PATCH', 'DELETE'],
+  });
 
   await app.register(jwt, {
     secret: process.env.JWT_SECRET || 'default_secret',

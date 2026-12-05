@@ -1,12 +1,11 @@
 import React from 'react';
-import { View, Text } from 'react-native';
+import { View, ActivityIndicator } from 'react-native';
 
-export default function HomeScreen() {
+// Splash while AuthContext restores the session and redirects
+export default function IndexScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: '#090D16', justifyContent: 'center', alignItems: 'center' }}>
-      <Text style={{ color: '#FFFFFF', fontSize: 20, fontWeight: 'bold' }}>
-        Smart Grocery List 🛒
-      </Text>
+      <ActivityIndicator size="large" color="#10B981" />
     </View>
   );
 }

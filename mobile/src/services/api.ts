@@ -1,28 +1,24 @@
-import * as SecureStore from 'expo-secure-store';
+import { tokenStorage } from './storage';
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000';
 
-async function getAuthHeader() {
-  const token = await SecureStore.getItemAsync('auth_token');
-  return token ? { Authorization: `Bearer ${token}` } : {};
-}
-
 export async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
-  const authHeader = await getAuthHeader();
+  const token = await tokenStorage.get();
+  const headers: Record<string, string> = { ...(options.headers as Record<string, string>) };
 
-  const response = await fetch(`${API_URL}${endpoint}`, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...authHeader,
-      ...options.headers,
-    },
-  });
+  // Fastify rejects an empty body declared as JSON (e.g. on DELETE)
+  if (options.body) headers['Content-Type'] = 'application/json';
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  const response = await fetch(`${API_URL}${endpoint}`, { ...options, headers });
 
   if (!response.ok) {
-    const errorData = await response.json().catch(() => ({ message: 'Request failed' }));
-    throw new Error(errorData.message || `HTTP error ${response.status}`);
+    const data = await response.json().catch(() => ({}));
+    // Controllers send `error`; Fastify validation errors also carry `message`
+    throw new Error(data.message || data.error || `HTTP error ${response.status}`);
   }
+
+  if (response.status === 204) return undefined as T;
 
   return response.json();
 }

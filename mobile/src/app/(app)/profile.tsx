@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, TouchableOpacity } from 'react-native';
+import { Alert } from '../../services/alert';
 import { useAuth } from '../../context/AuthContext';
 import { User, Envelope, SignOut, ShieldCheck, ArrowLeft } from 'phosphor-react-native';
 import { useRouter } from 'expo-router';

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { Alert } from '../../services/alert';
 import { useAuth } from '../../context/AuthContext';
 import { useRouter } from 'expo-router';
 import { ShoppingBag, Envelope, Lock } from 'phosphor-react-native';
