@@ -6,6 +6,28 @@ import { apiFetch } from '../../../services/api';
 import { ListItem, ShoppingList } from '../../../types';
 import { ArrowLeft, Plus, Check, Trash, Sparkle, ShoppingCart } from 'phosphor-react-native';
 
+const UNITS = ['un', 'kg', 'g', 'L', 'ml', 'pct', 'cx'];
+const CATEGORIES = ['Geral', 'Hortifrúti', 'Laticínios', 'Carnes', 'Padaria', 'Mercearia', 'Bebidas', 'Limpeza', 'Higiene'];
+
+function Chips({ label, options, selected, onSelect }: { label: string; options: string[]; selected: string; onSelect: (value: string) => void }) {
+  return (
+    <View style={{ marginBottom: 10 }}>
+      <Text style={{ color: '#94A3B8', fontSize: 12, fontWeight: '600', marginBottom: 6 }}>{label}</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        {options.map((option) => (
+          <TouchableOpacity
+            key={option}
+            onPress={() => onSelect(option)}
+            style={{ backgroundColor: option === selected ? '#10B981' : '#1E293B', borderWidth: 1, borderColor: option === selected ? '#10B981' : '#334155', borderRadius: 16, paddingVertical: 6, paddingHorizontal: 12, marginRight: 8 }}
+          >
+            <Text style={{ color: '#FFFFFF', fontSize: 13 }}>{option}</Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
 export default function ListDetailsScreen() {
   const { id } = useLocalSearchParams();
   const router = useRouter();
@@ -14,6 +36,9 @@ export default function ListDetailsScreen() {
   
   // Estado para adicionar item manual rápido
   const [ newItemName, setNewItemName ] = useState('');
+  const [quantity, setQuantity] = useState('1');
+  const [unit, setUnit] = useState(UNITS[0]);
+  const [category, setCategory] = useState(CATEGORIES[0]);
 
   const fetchItems = useCallback(async () => {
     try {
@@ -54,14 +79,22 @@ export default function ListDetailsScreen() {
   const handleAddItem = async () => {
     if (!newItemName.trim()) return;
 
+    // The database stores quantity as an integer
+    const amount = Number(quantity);
+    if (!Number.isInteger(amount) || amount < 1) {
+      Alert.alert('Erro', 'A quantidade deve ser um número inteiro maior que zero.');
+      return;
+    }
+
     try {
       const item = await apiFetch<ListItem>(`/lists/${id}/items`, {
         method: 'POST',
-        body: JSON.stringify({ name: newItemName.trim(), quantity: 1, unit: 'un', category: 'Geral' }),
+        body: JSON.stringify({ name: newItemName.trim(), quantity: amount, unit, category }),
       });
 
       setItems((current) => [...current, item]);
       setNewItemName('');
+      setQuantity('1');
     } catch (error) {
       Alert.alert('Erro', 'Não foi possível adicionar o item.');
     }
@@ -102,13 +135,24 @@ export default function ListDetailsScreen() {
       </View>
 
       {/* Input de Adição Manual Rápida */}
-      <View style={{ flexDirection: 'row', marginBottom: 20 }}>
+      <View style={{ flexDirection: 'row', marginBottom: 10 }}>
         <TextInput
-          style={{ flex: 1, backgroundColor: '#1E293B', color: '#FFFFFF', borderRadius: 12, borderWidth: 1, borderColor: '#334155', paddingHorizontal: 16, paddingVertical: 12, fontSize: 15, marginRight: 8 }}
+          style={{ flex: 1, minWidth: 0, backgroundColor: '#1E293B', color: '#FFFFFF', borderRadius: 12, borderWidth: 1, borderColor: '#334155', paddingHorizontal: 16, paddingVertical: 12, fontSize: 15, marginRight: 8 }}
           placeholder="Adicionar item manualmente..."
           placeholderTextColor="#64748B"
           value={newItemName}
           onChangeText={setNewItemName}
+          onSubmitEditing={handleAddItem}
+        />
+        <TextInput
+          style={{ width: 64, backgroundColor: '#1E293B', color: '#FFFFFF', borderRadius: 12, borderWidth: 1, borderColor: '#334155', paddingVertical: 12, fontSize: 15, textAlign: 'center', marginRight: 8 }}
+          accessibilityLabel="Quantidade"
+          placeholder="Qtd"
+          placeholderTextColor="#64748B"
+          keyboardType="number-pad"
+          value={quantity}
+          onChangeText={setQuantity}
+          selectTextOnFocus
         />
         <TouchableOpacity
           style={{ backgroundColor: '#10B981', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 16, borderRadius: 12 }}
@@ -117,6 +161,9 @@ export default function ListDetailsScreen() {
           <Plus size={22} color="#FFFFFF" weight="bold" />
         </TouchableOpacity>
       </View>
+
+      <Chips label="Unidade" options={UNITS} selected={unit} onSelect={setUnit} />
+      <Chips label="Categoria" options={CATEGORIES} selected={category} onSelect={setCategory} />
 
       {/* Lista de Itens */}
       {loading ? (
