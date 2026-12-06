@@ -10,7 +10,7 @@ Backend API for the Smart Grocery List app app. Built with **Fastify** and **Pri
 - **Language:** TypeScript
 - **Database:** SQLite (via Prisma ORM)
 - **Auth:** JWT (`@fastify/jwt`) + Google OAuth *(implemented — not yet tested end-to-end)*
-- **Testing:** Vitest (49 tests covering auth, users, lists, items and permissions)
+- **Testing:** Vitest (65 tests covering auth, users, lists, items, permissions and sharing)
 - **Real-time:** Socket.io *(planned — shared lists)*
 - **AI:** Claude API (`@anthropic-ai/sdk`) *(planned)*
 - **API Docs:** Swagger (`@fastify/swagger` + `@fastify/swagger-ui`)
@@ -61,6 +61,8 @@ npx prisma migrate dev
 npx prisma generate
 ```
 
+After any change to `schema.prisma`, run `npx prisma migrate dev` and `npx prisma generate` again and **restart the server**: `npm run dev` reloads on code changes, but not on a regenerated Prisma Client.
+
 ### Running the app
 
 ```bash
@@ -86,6 +88,10 @@ Routes are grouped by tag: **Auth**, **Users**, **Lists**, **Items**.
 | GET, PATCH, DELETE | `/lists/:id` | Read (with items and members), rename, delete (owner only) |
 | POST | `/lists/:listId/items` | Add an item |
 | PATCH, DELETE | `/items/:id` | Update or delete an item |
+| POST | `/lists/:id/invite` | Generate (or replace) the invite code — owner only |
+| POST | `/lists/join` | Join a list with `{ "code": "ABC234" }` |
+| DELETE | `/lists/:id/members/me` | Leave a list (not allowed for the owner) |
+| DELETE | `/lists/:id/members/:userId` | Remove a member — owner only |
 | GET | `/health` | Health check |
 
 ## 🔐 Authentication
@@ -121,7 +127,9 @@ npm test
 - [ ] Smart categorization
 - [ ] Purchase history tracking
 - [ ] Predictive re-purchase suggestions
-- [ ] Member invitations and leaving a list
+- [x] Invite codes, joining, leaving and removing members
+- [ ] Rate limiting on joining by code
+- [ ] Transfer list ownership
 - [ ] Real-time shared lists (Socket.io)
 - [ ] CI (GitHub Actions)
 - [ ] Deployment (Railway/Render)

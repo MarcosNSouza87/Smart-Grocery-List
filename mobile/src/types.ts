@@ -9,6 +9,7 @@ export interface ListItem {
 
 export interface ListMember {
   userId: string;
+  name: string;
   role: 'OWNER' | 'MEMBER';
 }
 
@@ -17,4 +18,6 @@ export interface ShoppingList {
   name: string;
   items: ListItem[];
   members: ListMember[];
+  /** Only present for the owner; null when there is no valid code */
+  invite?: { code: string; expiresAt: string } | null;
 }

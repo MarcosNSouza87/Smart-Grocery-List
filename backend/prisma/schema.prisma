@@ -20,9 +20,11 @@ model User {
 }
 
 model List {
-  id        String   @id @default(uuid())
-  name      String
-  createdAt DateTime @default(now())
+  id              String    @id @default(uuid())
+  name            String
+  createdAt       DateTime  @default(now())
+  inviteCode      String?   @unique
+  inviteExpiresAt DateTime?
 
   members ListMember[]
   items   Item[]

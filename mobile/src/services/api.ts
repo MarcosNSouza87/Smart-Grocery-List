@@ -2,6 +2,12 @@ import { tokenStorage } from './storage';
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000';
 
+export class ApiError extends Error {
+  constructor(message: string, public status: number) {
+    super(message);
+  }
+}
+
 export async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
   const token = await tokenStorage.get();
   const headers: Record<string, string> = { ...(options.headers as Record<string, string>) };
@@ -15,7 +21,7 @@ export async function apiFetch<T>(endpoint: string, options: RequestInit = {}): 
   if (!response.ok) {
     const data = await response.json().catch(() => ({}));
     // Controllers send `error`; Fastify validation errors also carry `message`
-    throw new Error(data.message || data.error || `HTTP error ${response.status}`);
+    throw new ApiError(data.message || data.error || `HTTP error ${response.status}`, response.status);
   }
 
   if (response.status === 204) return undefined as T;

@@ -11,13 +11,14 @@ A grocery list app with a React Native (Expo) client and a Fastify API. The goal
 - Create, open, rename and delete shopping lists
 - Add, edit, check off and delete items (quantity, unit and category)
 - Per-member access control: only members of a list can read or change it, and only its owner can delete it
+- **Shared lists:** the owner generates a short invite code (valid for 7 days) and shares it; whoever enters it becomes a member, and the owner sees who joined. Owners can remove members and members can leave. The list refreshes every few seconds
 
 ### Planned
 - **Quick Add** — type "rice, 2 milk, beans" and AI splits and categorizes the items (the screen exists, the endpoint does not yet)
 - **Smart Categorization**
 - **Purchase History** and **Predictive Suggestions**
 - **Complementary Item Suggestions**
-- **Shared Lists** with real-time sync
+- **Real-time sync** for shared lists (today they refresh by polling)
 
 ## 🛠 Tech Stack
 
@@ -100,7 +101,7 @@ The Android emulator reaches your computer at `http://10.0.2.2:3000`.
 
 ## 🧪 Testing
 
-The backend has 49 integration tests, which use a separate database. Before the first run, create it:
+The backend has 65 integration tests, which use a separate database. Before the first run, create it:
 
 ```bash
 cd backend
@@ -112,7 +113,9 @@ The mobile app has no automated tests yet. Type-check it with `npx tsc --noEmit`
 
 ## ⚠️ Known Limitations
 - Item quantity is a whole number
-- There is no way to invite members yet, nor to leave a shared list
+- Shared lists update by polling every 8 seconds, not instantly
+- An invite link opened while signed out loses its code after login (typing the code always works)
+- The owner can't leave a list or hand it over to another member, and invite codes have no attempt limit yet
 - JWTs don't expire, and the API falls back to a default secret if `JWT_SECRET` is missing — **fix both before deploying**
 - CORS accepts any origin
 - The mobile app was verified on web; devices and emulators still need testing
@@ -136,8 +139,10 @@ The mobile app has no automated tests yet. Type-check it with `npx tsc --noEmit`
 - [ ] AI Quick Add endpoint (Claude API)
 - [ ] Purchase history (the `HistoryItem` table exists but nothing writes to it)
 - [ ] Predictive and complementary suggestions
-- [ ] Member invitations and leaving a list
-- [ ] Real-time sync (Socket.io)
+- [x] Invite codes, joining, leaving and removing members
+- [ ] Rate limiting on joining by code
+- [ ] Transfer list ownership
+- [ ] Real-time sync (Socket.io), replacing polling
 - [ ] CI (GitHub Actions)
 - [ ] Deployment
 
@@ -147,6 +152,7 @@ The mobile app has no automated tests yet. Type-check it with `npx tsc --noEmit`
 - [x] Auth context and protected routes
 - [x] Login, register and profile screens
 - [x] Lists and items screens, including editing items and renaming lists
+- [x] Sharing: invite code, join screen, member list and join notice
 - [ ] AI Quick Add (screen ready, waiting for the API)
 - [ ] Google sign-in
 - [ ] Real-time sync

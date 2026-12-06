@@ -9,6 +9,7 @@ import { usersRoutes } from './routes/users.routes';
 import { authRoutes } from './routes/auth.routes';
 import { listsRoutes } from './routes/lists.routes';
 import { itemsRoutes } from './routes/items.routes';
+import { membersRoutes } from './routes/members.routes';
 
 export async function buildApp() {
   const app = Fastify({ logger: false });
@@ -54,6 +55,7 @@ export async function buildApp() {
   await app.register(authRoutes);
   await app.register(listsRoutes);
   await app.register(itemsRoutes);
+  await app.register(membersRoutes);
 
   return app;
 }

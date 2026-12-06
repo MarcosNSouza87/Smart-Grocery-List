@@ -1,10 +1,12 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, TextInput, ActivityIndicator } from 'react-native';
 import { Alert } from '../../../services/alert';
 import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
-import { apiFetch } from '../../../services/api';
-import { ListItem, ShoppingList } from '../../../types';
-import { ArrowLeft, Plus, Check, Trash, Sparkle, ShoppingCart, PencilSimple, X } from 'phosphor-react-native';
+import { apiFetch, ApiError } from '../../../services/api';
+import { useAuth } from '../../../context/AuthContext';
+import ShareModal from '../../../components/ShareModal';
+import { ListItem, ListMember, ShoppingList } from '../../../types';
+import { ArrowLeft, Plus, Check, Trash, Sparkle, ShoppingCart, PencilSimple, X, UsersThree } from 'phosphor-react-native';
 
 const UNITS = ['un', 'kg', 'g', 'L', 'ml', 'pct', 'cx'];
 const CATEGORIES = ['Geral', 'Hortifrúti', 'Laticínios', 'Carnes', 'Padaria', 'Mercearia', 'Bebidas', 'Limpeza', 'Higiene'];
@@ -36,7 +38,14 @@ export default function ListDetailsScreen() {
   const router = useRouter();
   const [items, setItems] = useState<ListItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const { user } = useAuth();
   const [listName, setListName] = useState('');
+  const [members, setMembers] = useState<ListMember[]>([]);
+  const [invite, setInvite] = useState<ShoppingList['invite']>(null);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  // Members seen on the previous load, to announce who just joined
+  const knownMembers = useRef<Set<string> | null>(null);
   const [renaming, setRenaming] = useState(false);
   const [nameDraft, setNameDraft] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -47,24 +56,47 @@ export default function ListDetailsScreen() {
   const [unit, setUnit] = useState(UNITS[0]);
   const [category, setCategory] = useState(CATEGORIES[0]);
 
-  const fetchItems = useCallback(async () => {
+  const fetchList = useCallback(async (silent = false) => {
     try {
       const list = await apiFetch<ShoppingList>(`/lists/${id}`);
       setItems(list.items);
       setListName(list.name);
+      setMembers(list.members);
+      setInvite(list.invite ?? null);
+
+      if (knownMembers.current) {
+        const joined = list.members.filter((m) => !knownMembers.current!.has(m.userId));
+        if (joined.length) setNotice(`${joined.map((m) => m.name).join(', ')} entrou na lista`);
+      }
+      knownMembers.current = new Set(list.members.map((m) => m.userId));
     } catch (error: any) {
-      Alert.alert('Erro', error.message || 'Não foi possível carregar a lista.');
+      // Removed from the list (or it was deleted) while viewing it
+      if (error instanceof ApiError && (error.status === 403 || error.status === 404)) {
+        Alert.alert('Aviso', 'Você não tem mais acesso a esta lista.');
+        router.replace('/(app)/lists' as any);
+      } else if (!silent) {
+        Alert.alert('Erro', error.message || 'Não foi possível carregar a lista.');
+      }
     } finally {
       setLoading(false);
     }
   }, [id]);
 
-  // Reloads when returning from Quick Add
+  // Loads on focus (also after Quick Add) and refreshes every few seconds,
+  // so the owner sees new members and other people's changes
   useFocusEffect(
     useCallback(() => {
-      fetchItems();
-    }, [fetchItems])
+      fetchList();
+      const timer = setInterval(() => fetchList(true), 8000);
+      return () => clearInterval(timer);
+    }, [fetchList])
   );
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 5000);
+    return () => clearTimeout(timer);
+  }, [notice]);
 
   const setPurchased = (itemId: string, isPurchased: boolean) =>
     setItems((current) => current.map((i) => (i.id === itemId ? { ...i, isPurchased } : i)));
@@ -186,15 +218,33 @@ export default function ListDetailsScreen() {
           )}
         </View>
 
-        {/* Atalho para o Quick-Add com IA */}
-        <TouchableOpacity 
-          onPress={() => router.push(`/(app)/lists/quick-add?listId=${id}` as any)}
-          style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#10B981', paddingVertical: 8, paddingHorizontal: 12, borderRadius: 12 }}
-        >
-          <Sparkle size={16} color="#FFFFFF" weight="bold" style={{ marginRight: 6 }} />
-          <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: 'bold' }}>IA</Text>
-        </TouchableOpacity>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <TouchableOpacity
+            onPress={() => setShareOpen(true)}
+            accessibilityLabel="Compartilhar lista"
+            style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#1E293B', paddingVertical: 8, paddingHorizontal: 10, borderRadius: 12, marginRight: 8 }}
+          >
+            <UsersThree size={18} color="#10B981" weight="bold" />
+            <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: 'bold', marginLeft: 4 }}>{members.length}</Text>
+          </TouchableOpacity>
+
+          {/* Atalho para o Quick-Add com IA */}
+          <TouchableOpacity 
+            onPress={() => router.push(`/(app)/lists/quick-add?listId=${id}` as any)}
+            style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#10B981', paddingVertical: 8, paddingHorizontal: 12, borderRadius: 12 }}
+          >
+            <Sparkle size={16} color="#FFFFFF" weight="bold" style={{ marginRight: 6 }} />
+            <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: 'bold' }}>IA</Text>
+          </TouchableOpacity>
+        </View>
       </View>
+
+      {notice && (
+        <View accessibilityRole="alert" style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#064E3B', borderColor: '#10B981', borderWidth: 1, padding: 12, borderRadius: 12, marginBottom: 12 }}>
+          <UsersThree size={18} color="#10B981" weight="fill" style={{ marginRight: 8 }} />
+          <Text style={{ color: '#D1FAE5', fontSize: 14, flex: 1 }}>{notice}</Text>
+        </View>
+      )}
 
       {/* Input de Adição Manual Rápida */}
       <View style={{ flexDirection: 'row', marginBottom: 10 }}>
@@ -308,6 +358,18 @@ export default function ListDetailsScreen() {
           ))}
         </ScrollView>
       )}
+
+      <ShareModal
+        visible={shareOpen}
+        list={{ id: String(id), name: listName, members, invite }}
+        myId={user?.id}
+        onClose={() => setShareOpen(false)}
+        onChanged={() => fetchList(true)}
+        onLeft={() => {
+          setShareOpen(false);
+          router.replace('/(app)/lists' as any);
+        }}
+      />
     </View>
   );
 }

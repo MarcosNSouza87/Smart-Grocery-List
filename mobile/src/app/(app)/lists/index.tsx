@@ -5,7 +5,7 @@ import { useRouter, useFocusEffect } from 'expo-router';
 import { useAuth } from '../../../context/AuthContext';
 import { apiFetch } from '../../../services/api';
 import { ShoppingList } from '../../../types';
-import { SignOut, Plus, ListBullets, Trash } from 'phosphor-react-native';
+import { SignOut, Plus, ListBullets, Trash, UsersThree } from 'phosphor-react-native';
 
 export default function ListsScreen() {
   const { user, signOut } = useAuth();
@@ -101,6 +101,7 @@ export default function ListsScreen() {
                 <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '600' }}>{list.name}</Text>
                 <Text style={{ color: '#94A3B8', fontSize: 12, marginTop: 2 }}>
                   {list.items.filter((i) => i.isPurchased).length}/{list.items.length} comprados
+                  {list.members.length > 1 ? ` • compartilhada com ${list.members.length - 1}` : ''}
                 </Text>
               </TouchableOpacity>
               {/* Only the owner can delete a list */}
@@ -113,6 +114,17 @@ export default function ListsScreen() {
           ))}
         </ScrollView>
       )}
+
+      <TouchableOpacity
+        onPress={() => router.push('/(app)/lists/join' as any)}
+        accessibilityLabel="Entrar com código"
+        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 10, marginTop: 4 }}
+      >
+        <UsersThree size={18} color="#10B981" style={{ marginRight: 8 }} />
+        <Text style={{ color: '#94A3B8', fontSize: 14 }}>
+          Tem um código? <Text style={{ color: '#10B981', fontWeight: 'bold' }}>Entrar em uma lista</Text>
+        </Text>
+      </TouchableOpacity>
 
       {/* Nova Lista */}
       <View style={{ flexDirection: 'row', marginTop: 12 }}>

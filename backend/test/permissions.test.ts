@@ -127,8 +127,8 @@ describe('list ownership', () => {
     const body = (await call(member.token, 'GET', `/lists/${list.id}`)).json();
     expect(body.members).toEqual(
       expect.arrayContaining([
-        { userId: owner.id, role: 'OWNER' },
-        { userId: member.id, role: 'MEMBER' },
+        expect.objectContaining({ userId: owner.id, role: 'OWNER' }),
+        expect.objectContaining({ userId: member.id, role: 'MEMBER' }),
       ]),
     );
   });
