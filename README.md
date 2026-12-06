@@ -113,6 +113,28 @@ npm test
 
 The mobile app has no automated tests yet. Type-check it with `npx tsc --noEmit`.
 
+## 🏁 What's Left to Ship
+
+### MVP (needed to call it finished)
+1. **Merge `dev-mobile` (and `dev-backend`) into `main`**
+2. **AI Quick Add**: build the Claude API endpoint on the backend and connect it to the existing mobile screen (`mobile/src/app/(app)/lists/quick-add.tsx`)
+3. **Test on real devices and emulators** (iOS and Android); so far only web was verified
+4. **CI** with GitHub Actions: backend tests and mobile type-check
+5. **Deploy the backend**: choose a host, move from SQLite to Postgres if needed, set `trustProxy`, `CORS_ORIGIN` and `JWT_SECRET`
+6. **Fill in Screenshots / Demo** in this README
+
+### Phase 2 (after the MVP)
+- Purchase history: write to `HistoryItem` when items are checked off or a list is completed
+- Smart categorization of items
+- Predictive and complementary suggestions (depend on the history)
+- Real-time sync with Socket.io, replacing the 8-second polling
+- Google sign-in: test it end to end on the API and add it to the mobile app
+- Transfer list ownership, so an owner can leave a list
+- Keep the invite code when a link is opened while signed out
+- Decimal quantities (e.g. 0.5 kg)
+- Refresh tokens
+- Automated tests for the mobile app
+
 ## ⚠️ Known Limitations
 - Item quantity is a whole number
 - Shared lists update by polling every 8 seconds, not instantly
@@ -145,7 +167,10 @@ The mobile app has no automated tests yet. Type-check it with `npx tsc --noEmit`
 - [ ] Transfer list ownership
 - [ ] Real-time sync (Socket.io), replacing polling
 - [ ] CI (GitHub Actions)
-- [ ] Deployment
+- [ ] Deployment (host, Postgres, `trustProxy`)
+- [ ] Decimal item quantities
+- [ ] Refresh tokens
+- [ ] Merge `dev-backend` into `main`
 
 ### 📱 Mobile
 - [x] Expo SDK 57 and Expo Router setup
@@ -157,6 +182,11 @@ The mobile app has no automated tests yet. Type-check it with `npx tsc --noEmit`
 - [ ] AI Quick Add (screen ready, waiting for the API)
 - [ ] Google sign-in
 - [ ] Real-time sync
+- [ ] Keep the invite code when a link is opened while signed out
+- [ ] Automated tests
+- [ ] Test on real devices and emulators
+- [ ] Screenshots / demo
+- [ ] Merge `dev-mobile` into `main`
 
 ## 📄 License
 
