@@ -1,6 +1,7 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
 import bcrypt from 'bcryptjs';
 import { prisma } from '../models/prisma';
+import { LIST_ROLE } from '../services/list-access.service';
 
 export async function createUser(request: FastifyRequest, reply: FastifyReply) {
   const { name, email, password } = request.body as {
@@ -101,8 +102,14 @@ export async function deleteUser(request: FastifyRequest, reply: FastifyReply) {
         await tx.listMember.deleteMany({ where: { listId: membership.listId } });
         await tx.list.delete({ where: { id: membership.listId } });
       } else {
-        // Shared list — just remove this user's membership, keep the list intact
+        // Shared list — remove this user's membership, keep the list intact
         await tx.listMember.delete({ where: { id: membership.id } });
+
+        // If they owned it, hand ownership to another member so the list isn't orphaned
+        if (membership.role === LIST_ROLE.OWNER) {
+          const next = membership.list.members.find((m) => m.id !== membership.id)!;
+          await tx.listMember.update({ where: { id: next.id }, data: { role: LIST_ROLE.OWNER } });
+        }
       }
     }
 

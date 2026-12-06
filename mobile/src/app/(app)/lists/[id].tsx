@@ -4,12 +4,15 @@ import { Alert } from '../../../services/alert';
 import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import { apiFetch } from '../../../services/api';
 import { ListItem, ShoppingList } from '../../../types';
-import { ArrowLeft, Plus, Check, Trash, Sparkle, ShoppingCart } from 'phosphor-react-native';
+import { ArrowLeft, Plus, Check, Trash, Sparkle, ShoppingCart, PencilSimple, X } from 'phosphor-react-native';
 
 const UNITS = ['un', 'kg', 'g', 'L', 'ml', 'pct', 'cx'];
 const CATEGORIES = ['Geral', 'Hortifrúti', 'Laticínios', 'Carnes', 'Padaria', 'Mercearia', 'Bebidas', 'Limpeza', 'Higiene'];
 
 function Chips({ label, options, selected, onSelect }: { label: string; options: string[]; selected: string; onSelect: (value: string) => void }) {
+  // Keep values that came from elsewhere (e.g. AI) selectable when editing
+  if (!options.includes(selected)) options = [selected, ...options];
+
   return (
     <View style={{ marginBottom: 10 }}>
       <Text style={{ color: '#94A3B8', fontSize: 12, fontWeight: '600', marginBottom: 6 }}>{label}</Text>
@@ -33,8 +36,12 @@ export default function ListDetailsScreen() {
   const router = useRouter();
   const [items, setItems] = useState<ListItem[]>([]);
   const [loading, setLoading] = useState(true);
-  
-  // Estado para adicionar item manual rápido
+  const [listName, setListName] = useState('');
+  const [renaming, setRenaming] = useState(false);
+  const [nameDraft, setNameDraft] = useState('');
+  const [editingId, setEditingId] = useState<string | null>(null);
+
+  // Formulário de item (adicionar ou editar)
   const [ newItemName, setNewItemName ] = useState('');
   const [quantity, setQuantity] = useState('1');
   const [unit, setUnit] = useState(UNITS[0]);
@@ -44,6 +51,7 @@ export default function ListDetailsScreen() {
     try {
       const list = await apiFetch<ShoppingList>(`/lists/${id}`);
       setItems(list.items);
+      setListName(list.name);
     } catch (error: any) {
       Alert.alert('Erro', error.message || 'Não foi possível carregar a lista.');
     } finally {
@@ -76,7 +84,21 @@ export default function ListDetailsScreen() {
     }
   };
 
-  const handleAddItem = async () => {
+  const resetForm = () => {
+    setEditingId(null);
+    setNewItemName('');
+    setQuantity('1');
+  };
+
+  const startEdit = (item: ListItem) => {
+    setEditingId(item.id);
+    setNewItemName(item.name);
+    setQuantity(String(item.quantity));
+    setUnit(item.unit ?? UNITS[0]);
+    setCategory(item.category ?? CATEGORIES[0]);
+  };
+
+  const handleSubmitItem = async () => {
     if (!newItemName.trim()) return;
 
     // The database stores quantity as an integer
@@ -86,17 +108,32 @@ export default function ListDetailsScreen() {
       return;
     }
 
-    try {
-      const item = await apiFetch<ListItem>(`/lists/${id}/items`, {
-        method: 'POST',
-        body: JSON.stringify({ name: newItemName.trim(), quantity: amount, unit, category }),
-      });
+    const body = JSON.stringify({ name: newItemName.trim(), quantity: amount, unit, category });
 
-      setItems((current) => [...current, item]);
-      setNewItemName('');
-      setQuantity('1');
-    } catch (error) {
-      Alert.alert('Erro', 'Não foi possível adicionar o item.');
+    try {
+      if (editingId) {
+        const updated = await apiFetch<ListItem>(`/items/${editingId}`, { method: 'PATCH', body });
+        setItems((current) => current.map((i) => (i.id === editingId ? updated : i)));
+      } else {
+        const item = await apiFetch<ListItem>(`/lists/${id}/items`, { method: 'POST', body });
+        setItems((current) => [...current, item]);
+      }
+      resetForm();
+    } catch (error: any) {
+      Alert.alert('Erro', error.message || 'Não foi possível salvar o item.');
+    }
+  };
+
+  const handleRename = async () => {
+    const name = nameDraft.trim();
+    setRenaming(false);
+    if (!name || name === listName) return;
+
+    try {
+      const list = await apiFetch<ShoppingList>(`/lists/${id}`, { method: 'PATCH', body: JSON.stringify({ name }) });
+      setListName(list.name);
+    } catch (error: any) {
+      Alert.alert('Erro', error.message || 'Não foi possível renomear a lista.');
     }
   };
 
@@ -104,6 +141,7 @@ export default function ListDetailsScreen() {
     try {
       await apiFetch(`/items/${itemId}`, { method: 'DELETE' });
       setItems((current) => current.filter((i) => i.id !== itemId));
+      if (editingId === itemId) resetForm();
     } catch (error) {
       Alert.alert('Erro', 'Não foi possível apagar o item.');
     }
@@ -120,9 +158,33 @@ export default function ListDetailsScreen() {
           <ArrowLeft size={20} color="#10B981" />
         </TouchableOpacity>
         
-        <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: 'bold' }}>
-          Itens da Lista
-        </Text>
+        <View style={{ flex: 1, marginHorizontal: 12, alignItems: 'center' }}>
+          {renaming ? (
+            <TextInput
+              style={{ color: '#FFFFFF', fontSize: 18, fontWeight: 'bold', textAlign: 'center', borderBottomWidth: 1, borderBottomColor: '#10B981', minWidth: 120, paddingVertical: 2 }}
+              accessibilityLabel="Nome da lista"
+              value={nameDraft}
+              onChangeText={setNameDraft}
+              onSubmitEditing={handleRename}
+              onBlur={() => setRenaming(false)}
+              autoFocus
+              selectTextOnFocus
+            />
+          ) : (
+            <TouchableOpacity
+              style={{ flexDirection: 'row', alignItems: 'center' }}
+              onPress={() => {
+                setNameDraft(listName);
+                setRenaming(true);
+              }}
+            >
+              <Text numberOfLines={1} style={{ color: '#FFFFFF', fontSize: 18, fontWeight: 'bold', flexShrink: 1 }}>
+                {listName || 'Itens da Lista'}
+              </Text>
+              <PencilSimple size={16} color="#64748B" style={{ marginLeft: 8 }} />
+            </TouchableOpacity>
+          )}
+        </View>
 
         {/* Atalho para o Quick-Add com IA */}
         <TouchableOpacity 
@@ -138,11 +200,11 @@ export default function ListDetailsScreen() {
       <View style={{ flexDirection: 'row', marginBottom: 10 }}>
         <TextInput
           style={{ flex: 1, minWidth: 0, backgroundColor: '#1E293B', color: '#FFFFFF', borderRadius: 12, borderWidth: 1, borderColor: '#334155', paddingHorizontal: 16, paddingVertical: 12, fontSize: 15, marginRight: 8 }}
-          placeholder="Adicionar item manualmente..."
+          placeholder={editingId ? 'Editando item...' : 'Adicionar item manualmente...'}
           placeholderTextColor="#64748B"
           value={newItemName}
           onChangeText={setNewItemName}
-          onSubmitEditing={handleAddItem}
+          onSubmitEditing={handleSubmitItem}
         />
         <TextInput
           style={{ width: 64, backgroundColor: '#1E293B', color: '#FFFFFF', borderRadius: 12, borderWidth: 1, borderColor: '#334155', paddingVertical: 12, fontSize: 15, textAlign: 'center', marginRight: 8 }}
@@ -154,11 +216,21 @@ export default function ListDetailsScreen() {
           onChangeText={setQuantity}
           selectTextOnFocus
         />
+        {editingId && (
+          <TouchableOpacity
+            style={{ backgroundColor: '#1E293B', borderWidth: 1, borderColor: '#334155', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 12, borderRadius: 12, marginRight: 8 }}
+            onPress={resetForm}
+            accessibilityLabel="Cancelar edição"
+          >
+            <X size={20} color="#94A3B8" weight="bold" />
+          </TouchableOpacity>
+        )}
         <TouchableOpacity
           style={{ backgroundColor: '#10B981', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 16, borderRadius: 12 }}
-          onPress={handleAddItem}
+          onPress={handleSubmitItem}
+          accessibilityLabel={editingId ? 'Salvar item' : 'Adicionar item'}
         >
-          <Plus size={22} color="#FFFFFF" weight="bold" />
+          {editingId ? <Check size={22} color="#FFFFFF" weight="bold" /> : <Plus size={22} color="#FFFFFF" weight="bold" />}
         </TouchableOpacity>
       </View>
 
@@ -226,7 +298,10 @@ export default function ListDetailsScreen() {
                 </View>
               </TouchableOpacity>
 
-              <TouchableOpacity onPress={() => handleDeleteItem(item.id)} style={{ padding: 6 }}>
+              <TouchableOpacity onPress={() => startEdit(item)} style={{ padding: 6 }} accessibilityLabel={`Editar ${item.name}`}>
+                <PencilSimple size={18} color="#94A3B8" />
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => handleDeleteItem(item.id)} style={{ padding: 6 }} accessibilityLabel={`Apagar ${item.name}`}>
                 <Trash size={18} color="#EF4444" />
               </TouchableOpacity>
             </View>

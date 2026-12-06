@@ -8,9 +8,9 @@ A grocery list app with a React Native (Expo) client and a Fastify API. The goal
 
 ### Available now
 - Sign up, sign in (email and password) and sign out
-- Create, open and delete shopping lists
-- Add items with quantity, unit and category; check them off and delete them
-- Per-member access control: only members of a list can read or change it
+- Create, open, rename and delete shopping lists
+- Add, edit, check off and delete items (quantity, unit and category)
+- Per-member access control: only members of a list can read or change it, and only its owner can delete it
 
 ### Planned
 - **Quick Add** — type "rice, 2 milk, beans" and AI splits and categorizes the items (the screen exists, the endpoint does not yet)
@@ -100,7 +100,7 @@ The Android emulator reaches your computer at `http://10.0.2.2:3000`.
 
 ## 🧪 Testing
 
-The backend has 43 integration tests, which use a separate database. Before the first run, create it:
+The backend has 49 integration tests, which use a separate database. Before the first run, create it:
 
 ```bash
 cd backend
@@ -111,10 +111,8 @@ npm test
 The mobile app has no automated tests yet. Type-check it with `npx tsc --noEmit`.
 
 ## ⚠️ Known Limitations
-- Existing items and list names can't be edited in the app (the API supports both)
 - Item quantity is a whole number
-- Any member of a list can delete it; there is no owner role yet
-- There is no way to invite members yet
+- There is no way to invite members yet, nor to leave a shared list
 - JWTs don't expire, and the API falls back to a default secret if `JWT_SECRET` is missing — **fix both before deploying**
 - CORS accepts any origin
 - The mobile app was verified on web; devices and emulators still need testing
@@ -130,7 +128,7 @@ The mobile app has no automated tests yet. Type-check it with `npx tsc --noEmit`
 - [x] Database modeling with Prisma 7 and SQLite
 - [x] JWT authentication
 - [x] CRUD for users, lists and items
-- [x] Per-member permissions on lists and items
+- [x] Per-member permissions on lists and items, with an owner role
 - [x] Swagger API documentation
 - [x] Integration tests with Vitest
 - [ ] Google sign-in tested end to end
@@ -138,7 +136,7 @@ The mobile app has no automated tests yet. Type-check it with `npx tsc --noEmit`
 - [ ] AI Quick Add endpoint (Claude API)
 - [ ] Purchase history (the `HistoryItem` table exists but nothing writes to it)
 - [ ] Predictive and complementary suggestions
-- [ ] List owner role and member invitations
+- [ ] Member invitations and leaving a list
 - [ ] Real-time sync (Socket.io)
 - [ ] CI (GitHub Actions)
 - [ ] Deployment
@@ -148,8 +146,7 @@ The mobile app has no automated tests yet. Type-check it with `npx tsc --noEmit`
 - [x] API client with token storage (SecureStore, or localStorage on web)
 - [x] Auth context and protected routes
 - [x] Login, register and profile screens
-- [x] Lists and items screens
-- [ ] Edit items and rename lists
+- [x] Lists and items screens, including editing items and renaming lists
 - [ ] AI Quick Add (screen ready, waiting for the API)
 - [ ] Google sign-in
 - [ ] Real-time sync

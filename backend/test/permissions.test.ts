@@ -90,6 +90,60 @@ describe('invited members', () => {
   });
 });
 
+describe('list ownership', () => {
+  async function sharedList() {
+    const ctx = await setup();
+    await prisma.listMember.create({ data: { userId: ctx.intruder.id, listId: ctx.list.id } });
+    return { ...ctx, member: ctx.intruder };
+  }
+
+  it('makes the creator the owner', async () => {
+    const { owner, list } = await setup();
+    const membership = await prisma.listMember.findFirst({ where: { listId: list.id, userId: owner.id } });
+    expect(membership?.role).toBe('OWNER');
+  });
+
+  it('does not let a plain member delete the list', async () => {
+    const { member, list } = await sharedList();
+    const response = await call(member.token, 'DELETE', `/lists/${list.id}`);
+    expect(response.statusCode).toBe(403);
+    expect(await prisma.list.findUnique({ where: { id: list.id } })).not.toBeNull();
+  });
+
+  it('lets a member rename the list', async () => {
+    const { member, list } = await sharedList();
+    const response = await call(member.token, 'PATCH', `/lists/${list.id}`, { name: 'Renamed' });
+    expect(response.statusCode).toBe(200);
+  });
+
+  it('lets the owner delete the list', async () => {
+    const { owner, list } = await sharedList();
+    const response = await call(owner.token, 'DELETE', `/lists/${list.id}`);
+    expect(response.statusCode).toBe(204);
+  });
+
+  it('exposes members and roles so the app can tell who owns the list', async () => {
+    const { owner, member, list } = await sharedList();
+    const body = (await call(member.token, 'GET', `/lists/${list.id}`)).json();
+    expect(body.members).toEqual(
+      expect.arrayContaining([
+        { userId: owner.id, role: 'OWNER' },
+        { userId: member.id, role: 'MEMBER' },
+      ]),
+    );
+  });
+
+  it('passes ownership on when the owner deletes their account', async () => {
+    const { owner, member, list } = await sharedList();
+    expect((await call(owner.token, 'DELETE', `/users/${owner.id}`)).statusCode).toBe(204);
+
+    const remaining = await prisma.listMember.findMany({ where: { listId: list.id } });
+    expect(remaining).toHaveLength(1);
+    expect(remaining[0].userId).toBe(member.id);
+    expect(remaining[0].role).toBe('OWNER');
+  });
+});
+
 describe('item updates', () => {
   it('cannot move an item to another list', async () => {
     const { owner, intruder, list, item } = await setup();

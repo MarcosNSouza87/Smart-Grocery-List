@@ -103,9 +103,12 @@ export default function ListsScreen() {
                   {list.items.filter((i) => i.isPurchased).length}/{list.items.length} comprados
                 </Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={() => handleDelete(list)} style={{ padding: 6 }}>
-                <Trash size={18} color="#EF4444" />
-              </TouchableOpacity>
+              {/* Only the owner can delete a list */}
+              {list.members.some((m) => m.userId === user?.id && m.role === 'OWNER') && (
+                <TouchableOpacity onPress={() => handleDelete(list)} style={{ padding: 6 }} accessibilityLabel={`Apagar ${list.name}`}>
+                  <Trash size={18} color="#EF4444" />
+                </TouchableOpacity>
+              )}
             </View>
           ))}
         </ScrollView>

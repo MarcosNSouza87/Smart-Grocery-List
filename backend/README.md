@@ -10,7 +10,7 @@ Backend API for the Smart Grocery List app app. Built with **Fastify** and **Pri
 - **Language:** TypeScript
 - **Database:** SQLite (via Prisma ORM)
 - **Auth:** JWT (`@fastify/jwt`) + Google OAuth *(implemented — not yet tested end-to-end)*
-- **Testing:** Vitest (43 tests covering auth, users, lists, items and permissions)
+- **Testing:** Vitest (49 tests covering auth, users, lists, items and permissions)
 - **Real-time:** Socket.io *(planned — shared lists)*
 - **AI:** Claude API (`@anthropic-ai/sdk`) *(planned)*
 - **API Docs:** Swagger (`@fastify/swagger` + `@fastify/swagger-ui`)
@@ -83,14 +83,14 @@ Routes are grouped by tag: **Auth**, **Users**, **Lists**, **Items**.
 | GET | `/users/me` | Current user |
 | PATCH, DELETE | `/users/:id` | Update or delete your own account |
 | GET, POST | `/lists` | Your lists; create a list |
-| GET, PATCH, DELETE | `/lists/:id` | Read (with items), rename, delete |
+| GET, PATCH, DELETE | `/lists/:id` | Read (with items and members), rename, delete (owner only) |
 | POST | `/lists/:listId/items` | Add an item |
 | PATCH, DELETE | `/items/:id` | Update or delete an item |
 | GET | `/health` | Health check |
 
 ## 🔐 Authentication
 
-Most routes require a Bearer token. List and item routes also require membership of the list: other users get `403`, and missing resources get `404`. To test in Swagger:
+Most routes require a Bearer token. List and item routes also require membership of the list: other users get `403`, and missing resources get `404`. Only the list's owner (its creator) can delete it; if an owner deletes their account, ownership passes to another member. To test in Swagger:
 
 1. Log in via `POST /auth/login` (or `POST /auth/google`)
 2. Copy the returned `access_token`
@@ -113,7 +113,7 @@ npm test
 - [x] Authentication (email/password + JWT)
 - [x] Google OAuth login *(implemented — not yet tested end-to-end)*
 - [x] Lists & Items CRUD (authenticated)
-- [x] Per-member permissions on lists and items
+- [x] Per-member permissions on lists and items, with an owner role
 - [x] User deletion with related data (cascade delete)
 - [x] Automated tests (Vitest)
 - [ ] Auth hardening (token expiry, required `JWT_SECRET`, rate limiting, restricted CORS)
@@ -121,7 +121,7 @@ npm test
 - [ ] Smart categorization
 - [ ] Purchase history tracking
 - [ ] Predictive re-purchase suggestions
-- [ ] List owner role and member invitations
+- [ ] Member invitations and leaving a list
 - [ ] Real-time shared lists (Socket.io)
 - [ ] CI (GitHub Actions)
 - [ ] Deployment (Railway/Render)

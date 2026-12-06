@@ -1,6 +1,6 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
 import { prisma } from '../models/prisma';
-import { ensureListAccess } from '../services/list-access.service';
+import { ensureListAccess, LIST_ROLE } from '../services/list-access.service';
 
 interface AuthPayload {
   sub: string;
@@ -19,7 +19,7 @@ export async function createList(request: FastifyRequest, reply: FastifyReply) {
     data: {
       name,
       members: {
-        create: { userId },
+        create: { userId, role: LIST_ROLE.OWNER },
       },
     },
   });
@@ -32,7 +32,7 @@ export async function getMyLists(request: FastifyRequest, reply: FastifyReply) {
 
   const lists = await prisma.list.findMany({
     where: { members: { some: { userId } } },
-    include: { items: true },
+    include: { items: true, members: { select: { userId: true, role: true } } },
   });
 
   return reply.send(lists);
@@ -46,7 +46,7 @@ export async function getListById(request: FastifyRequest, reply: FastifyReply) 
 
   const list = await prisma.list.findUnique({
     where: { id },
-    include: { items: true },
+    include: { items: true, members: { select: { userId: true, role: true } } },
   });
 
   if (!list) {
@@ -79,7 +79,7 @@ export async function deleteList(request: FastifyRequest, reply: FastifyReply) {
   const { id } = request.params as { id: string };
   const { sub: userId } = request.user as AuthPayload;
 
-  if (!(await ensureListAccess(id, userId, reply))) return reply;
+  if (!(await ensureListAccess(id, userId, reply, { ownerOnly: true }))) return reply;
 
   await prisma.item.deleteMany({ where: { listId: id } });
   await prisma.listMember.deleteMany({ where: { listId: id } });

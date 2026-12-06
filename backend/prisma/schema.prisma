@@ -32,6 +32,7 @@ model ListMember {
   id     String @id @default(uuid())
   userId String
   listId String
+  role   String @default("MEMBER") // OWNER | MEMBER
 
   user User @relation(fields: [userId], references: [id])
   list List @relation(fields: [listId], references: [id])
