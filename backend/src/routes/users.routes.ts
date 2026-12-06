@@ -1,9 +1,11 @@
 import { FastifyInstance } from 'fastify';
 import { authenticate } from '../middlewares/auth.middleware';
 import { createUser, getMe, updateUser, deleteUser } from '../controllers/users.controller';
+import { limitRequests } from '../middlewares/rate-limit';
 
 export async function usersRoutes(app: FastifyInstance) {
   app.post('/users', {
+    ...limitRequests(10),
     schema: {
       tags: ['Users'],
       body: {

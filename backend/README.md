@@ -10,7 +10,7 @@ Backend API for the Smart Grocery List app app. Built with **Fastify** and **Pri
 - **Language:** TypeScript
 - **Database:** SQLite (via Prisma ORM)
 - **Auth:** JWT (`@fastify/jwt`) + Google OAuth *(implemented — not yet tested end-to-end)*
-- **Testing:** Vitest (65 tests covering auth, users, lists, items, permissions and sharing)
+- **Testing:** Vitest (72 tests covering auth, users, lists, items, permissions and sharing)
 - **Real-time:** Socket.io *(planned — shared lists)*
 - **AI:** Claude API (`@anthropic-ai/sdk`) *(planned)*
 - **API Docs:** Swagger (`@fastify/swagger` + `@fastify/swagger-ui`)
@@ -49,10 +49,14 @@ Create a `.env` file:
 
 ```env
 DATABASE_URL="file:./dev.db"
-JWT_SECRET="a_long_random_string"
+JWT_SECRET="a_long_random_string"          # required: the API refuses to start without it
+JWT_EXPIRES_IN="7d"                        # optional, default 7d
+CORS_ORIGIN="https://your-web-app.com"     # optional, comma-separated; unset allows any origin
 GOOGLE_CLIENT_ID="your_google_client_id"   # optional
 PORT=3000                                  # optional
 ```
+
+See `.env.example`. Login, sign-up and joining by code are limited to 10 requests per minute per IP (disabled in tests).
 
 ### Database setup
 
@@ -122,13 +126,12 @@ npm test
 - [x] Per-member permissions on lists and items, with an owner role
 - [x] User deletion with related data (cascade delete)
 - [x] Automated tests (Vitest)
-- [ ] Auth hardening (token expiry, required `JWT_SECRET`, rate limiting, restricted CORS)
+- [x] Auth hardening (token expiry, required `JWT_SECRET`, rate limiting, configurable CORS)
 - [ ] AI-powered quick add (free-text parsing via Claude API)
 - [ ] Smart categorization
 - [ ] Purchase history tracking
 - [ ] Predictive re-purchase suggestions
 - [x] Invite codes, joining, leaving and removing members
-- [ ] Rate limiting on joining by code
 - [ ] Transfer list ownership
 - [ ] Real-time shared lists (Socket.io)
 - [ ] CI (GitHub Actions)

@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { tokenStorage } from '../services/storage';
-import { apiFetch } from '../services/api';
+import { apiFetch, setUnauthorizedHandler } from '../services/api';
 import { useRouter, useSegments } from 'expo-router';
 
 interface User {
@@ -23,6 +23,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [loading, setLoading] = useState(true);
   const segments = useSegments();
   const router = useRouter();
+
+  // An expired or revoked token sends the user back to the login screen
+  useEffect(() => {
+    setUnauthorizedHandler(() => setUser(null));
+    return () => setUnauthorizedHandler(null);
+  }, []);
 
   useEffect(() => {
     async function loadStoredSession() {

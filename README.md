@@ -60,9 +60,11 @@ Create `backend/.env`:
 
 ```env
 DATABASE_URL="file:./dev.db"
-JWT_SECRET="a_long_random_string"
-# Optional, only for Google sign-in
-GOOGLE_CLIENT_ID="your_google_client_id"
+JWT_SECRET="a_long_random_string"   # required: the API refuses to start without it
+# Optional
+JWT_EXPIRES_IN="7d"
+CORS_ORIGIN="https://your-web-app.com"   # unset allows any origin (development)
+GOOGLE_CLIENT_ID="your_google_client_id"   # Google sign-in
 ```
 
 Generate a secret with:
@@ -101,7 +103,7 @@ The Android emulator reaches your computer at `http://10.0.2.2:3000`.
 
 ## 🧪 Testing
 
-The backend has 65 integration tests, which use a separate database. Before the first run, create it:
+The backend has 72 integration tests, which use a separate database. Before the first run, create it:
 
 ```bash
 cd backend
@@ -115,9 +117,9 @@ The mobile app has no automated tests yet. Type-check it with `npx tsc --noEmit`
 - Item quantity is a whole number
 - Shared lists update by polling every 8 seconds, not instantly
 - An invite link opened while signed out loses its code after login (typing the code always works)
-- The owner can't leave a list or hand it over to another member, and invite codes have no attempt limit yet
-- JWTs don't expire, and the API falls back to a default secret if `JWT_SECRET` is missing — **fix both before deploying**
-- CORS accepts any origin
+- The owner can't leave a list or hand it over to another member
+- Rate limits are per IP and kept in memory; behind a proxy, enable Fastify's `trustProxy` when deploying
+- Expired sessions send the user back to the login screen, but there is no refresh token
 - The mobile app was verified on web; devices and emulators still need testing
 
 ## 📸 Screenshots / Demo
@@ -135,12 +137,11 @@ The mobile app has no automated tests yet. Type-check it with `npx tsc --noEmit`
 - [x] Swagger API documentation
 - [x] Integration tests with Vitest
 - [ ] Google sign-in tested end to end
-- [ ] Auth hardening (token expiry, required secret, rate limiting)
+- [x] Auth hardening: required `JWT_SECRET`, token expiry, rate limiting and configurable CORS
 - [ ] AI Quick Add endpoint (Claude API)
 - [ ] Purchase history (the `HistoryItem` table exists but nothing writes to it)
 - [ ] Predictive and complementary suggestions
 - [x] Invite codes, joining, leaving and removing members
-- [ ] Rate limiting on joining by code
 - [ ] Transfer list ownership
 - [ ] Real-time sync (Socket.io), replacing polling
 - [ ] CI (GitHub Actions)

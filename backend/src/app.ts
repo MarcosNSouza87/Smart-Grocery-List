@@ -4,6 +4,7 @@ import cors from '@fastify/cors';
 import swagger from '@fastify/swagger';
 import swaggerUi from '@fastify/swagger-ui';
 import jwt from '@fastify/jwt';
+import rateLimit from '@fastify/rate-limit';
 
 import { usersRoutes } from './routes/users.routes';
 import { authRoutes } from './routes/auth.routes';
@@ -11,17 +12,46 @@ import { listsRoutes } from './routes/lists.routes';
 import { itemsRoutes } from './routes/items.routes';
 import { membersRoutes } from './routes/members.routes';
 
-export async function buildApp() {
+interface BuildAppOptions {
+  /** Defaults to on, except when running the tests (NODE_ENV=test) */
+  rateLimit?: boolean;
+}
+
+// CORS_ORIGIN="https://app.example.com,https://admin.example.com". Unset allows any origin (development).
+function corsOrigin() {
+  const origins = (process.env.CORS_ORIGIN || '').split(',').map((o) => o.trim()).filter(Boolean);
+  return origins.length ? origins : '*';
+}
+
+export async function buildApp(options: BuildAppOptions = {}) {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    throw new Error('JWT_SECRET is not set. Add it to your .env file.');
+  }
+
+  const rateLimitEnabled = options.rateLimit ?? process.env.NODE_ENV !== 'test';
   const app = Fastify({ logger: false });
 
   await app.register(cors, {
-    origin: '*',
+    origin: corsOrigin(),
     // The plugin only allows GET, HEAD and POST by default
     methods: ['GET', 'HEAD', 'POST', 'PATCH', 'DELETE'],
   });
 
   await app.register(jwt, {
-    secret: process.env.JWT_SECRET || 'default_secret',
+    secret,
+    sign: { expiresIn: process.env.JWT_EXPIRES_IN || '7d' },
+  });
+
+  // Only routes that opt in with `config.rateLimit` are limited (see middlewares/rate-limit.ts)
+  await app.register(rateLimit, {
+    global: false,
+    allowList: () => !rateLimitEnabled,
+    errorResponseBuilder: () => ({
+      statusCode: 429,
+      error: 'Too Many Requests',
+      message: 'Too many attempts, try again in a moment',
+    }),
   });
 
   await app.register(swagger, {

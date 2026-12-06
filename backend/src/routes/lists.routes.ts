@@ -18,7 +18,10 @@ export async function listsRoutes(app: FastifyInstance) {
     },
   }, L.createList);
 
-  app.get('/lists', { preHandler: authenticate, schema: { tags: ['Lists'] } }, L.getMyLists);
+  app.get('/lists', {
+    preHandler: authenticate,
+    schema: { tags: ['Lists'], security: [{ bearerAuth: [] }] },
+  }, L.getMyLists);
 
   app.get('/lists/:id', {
     preHandler: authenticate,

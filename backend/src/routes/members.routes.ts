@@ -1,6 +1,7 @@
 import { FastifyInstance } from 'fastify';
 import { authenticate } from '../middlewares/auth.middleware';
 import * as M from '../controllers/members.controller';
+import { limitRequests } from '../middlewares/rate-limit';
 
 const common = { preHandler: authenticate };
 const schema = (extra: object = {}) => ({ tags: ['Lists'], security: [{ bearerAuth: [] }], ...extra });
@@ -11,6 +12,7 @@ export async function membersRoutes(app: FastifyInstance) {
 
   app.post('/lists/join', {
     ...common,
+    ...limitRequests(10),
     schema: schema({
       body: {
         type: 'object',
