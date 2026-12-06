@@ -1,96 +1,123 @@
 # 🛒 Smart Grocery List
 
-An AI-powered grocery list app that learns from your shopping habits — parsing free-text input, suggesting items based on purchase history, and recommending complementary products.
+A grocery list app with a React Native (Expo) client and a Fastify API. The goal is to add AI features on top: free-text parsing, purchase-based suggestions and complementary products.
 
 ![Status](https://img.shields.io/badge/Status-In_Development-FFD60A?style=for-the-badge)
 
-## 📋 Overview
-
-Smart Grocery List helps users build shopping lists faster and smarter. Instead of manually adding items one by one, users can type everything at once in free text, and the app uses AI to parse, categorize, and organize the list automatically. Over time, it learns purchase patterns and suggests items before the user even thinks of them.
-
 ## ✨ Features
 
-- **Quick Add (Free Text Parsing)** — Type items naturally (e.g. "rice, 2 milk, beans, oil") and the AI splits and categorizes them automatically
-- **Smart Categorization** — Items are automatically sorted into categories (produce, dairy, cleaning supplies, etc.)
-- **Purchase History** — Every completed shopping trip is saved, building a history of what you buy and how often
-- **Predictive Suggestions** — Based on purchase frequency, the app suggests re-adding items you're likely running low on
-- **Complementary Item Suggestions** — Buying pasta? The app suggests tomato sauce
-- **Shared Lists (Real-Time)** — Multiple users (family, roommates, partners) can edit the same list simultaneously
+### Available now
+- Sign up, sign in (email and password) and sign out
+- Create, open and delete shopping lists
+- Add items with quantity, unit and category; check them off and delete them
+- Per-member access control: only members of a list can read or change it
+
+### Planned
+- **Quick Add** — type "rice, 2 milk, beans" and AI splits and categorizes the items (the screen exists, the endpoint does not yet)
+- **Smart Categorization**
+- **Purchase History** and **Predictive Suggestions**
+- **Complementary Item Suggestions**
+- **Shared Lists** with real-time sync
 
 ## 🛠 Tech Stack
 
-**Mobile**
-- React Native (Expo)
-
-**Backend**
-- Node.js + Express
-- PostgreSQL
-- Socket.io (real-time shared lists)
-- JWT Authentication
-
-**AI**
-- Claude API — used for free-text parsing, categorization, and complementary item suggestions
+| Layer | Technology |
+|---|---|
+| Mobile | React Native, Expo SDK 57, Expo Router, TypeScript |
+| Backend | Node.js, Fastify, TypeScript |
+| Database | SQLite via Prisma 7 |
+| Auth | JWT (`@fastify/jwt`); Google sign-in on the API only |
+| Tests | Vitest |
+| Planned | Claude API, Socket.io |
 
 ## 🏗 Architecture
-Mobile (React Native)
-↓
-REST API (Node.js/Express)
-↓
-PostgreSQL  ←→  Claude API (parsing & suggestions)
-↓
-Socket.io (real-time sync for shared lists)
+
+```
+Mobile (Expo)  →  REST API (Fastify)  →  SQLite (Prisma)
+```
+
+```
+backend/   API, database schema and tests (see backend/README.md)
+mobile/    Expo app (src/app holds the routes)
+```
 
 ## 🚀 Getting Started
 
 ### Prerequisites
-- Node.js 18+
-- PostgreSQL 14+
-- Expo CLI
-- Claude API key
+- Node.js 20.19.4+, 22.13+ or 24.3+
+- For a phone: the Expo Go app (compatible with SDK 57) or an emulator
 
-### Installation
+### 1. Backend
 
 ```bash
-# Clone the repository
 git clone https://github.com/MarcosNSouza87/smart-grocery-list.git
-cd smart-grocery-list
-
-# Install backend dependencies
-cd backend
-npm install
-
-# Install mobile dependencies
-cd ../mobile
+cd smart-grocery-list/backend
 npm install
 ```
 
-### Environment Variables
-
-Create a `.env` file in the `backend` folder:
+Create `backend/.env`:
 
 ```env
-DATABASE_URL=postgresql://user:password@localhost:5432/grocery_list
-CLAUDE_API_KEY=your_claude_api_key
-JWT_SECRET=your_jwt_secret
+DATABASE_URL="file:./dev.db"
+JWT_SECRET="a_long_random_string"
+# Optional, only for Google sign-in
+GOOGLE_CLIENT_ID="your_google_client_id"
 ```
 
-### Running the project
+Generate a secret with:
 
 ```bash
-# Backend
-cd backend
-npm run dev
-
-# Mobile
-cd mobile
-npx expo start
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 ```
+
+Then set up the database and start the API:
+
+```bash
+npx prisma migrate dev
+npx prisma generate
+npm run dev
+```
+
+The API runs at `http://localhost:3000`, with Swagger at `http://localhost:3000/api-docs`.
+
+### 2. Mobile
+
+In another terminal:
+
+```bash
+cd mobile
+npm install
+npx expo start          # press w for web
+```
+
+The app calls `http://localhost:3000` by default. On a physical device, `localhost` is the device itself, so use your computer's network IP:
+
+```bash
+EXPO_PUBLIC_API_URL=http://192.168.0.10:3000 npx expo start
+```
+
+The Android emulator reaches your computer at `http://10.0.2.2:3000`.
 
 ## 🧪 Testing
 
+The backend has 43 integration tests, which use a separate database. Before the first run, create it:
+
 ```bash
-npm run test
+cd backend
+npx dotenv -e .env.test -- prisma migrate deploy
+npm test
 ```
+
+The mobile app has no automated tests yet. Type-check it with `npx tsc --noEmit`.
+
+## ⚠️ Known Limitations
+- Existing items and list names can't be edited in the app (the API supports both)
+- Item quantity is a whole number
+- Any member of a list can delete it; there is no owner role yet
+- There is no way to invite members yet
+- JWTs don't expire, and the API falls back to a default secret if `JWT_SECRET` is missing — **fix both before deploying**
+- CORS accepts any origin
+- The mobile app was verified on web; devices and emulators still need testing
 
 ## 📸 Screenshots / Demo
 
@@ -99,30 +126,33 @@ npm run test
 ## 📍 Roadmap
 
 ### 🖥️ Backend
-- [x] Project setup & Fastify API configuration
-- [x] Database modeling with Prisma 7 & SQLite
-- [x] JWT Authentication & Google Sign-In setup
-- [x] CRUD operations for Users, Lists, and Items
-- [x] Purchase history tracking (`HistoryItem`)
-- [x] Swagger API documentation setup
-- [x] Integration test suite (35 passing tests with Vitest)
-- [ ] AI-powered Quick Add endpoint (Claude API free-text parsing)
-- [ ] Predictive repurchase suggestions engine
-- [ ] Real-time shared list synchronization (Socket.io)
-- [ ] CI pipeline (GitHub Actions)
-- [ ] Deployment (Railway / Render)
+- [x] Fastify project setup
+- [x] Database modeling with Prisma 7 and SQLite
+- [x] JWT authentication
+- [x] CRUD for users, lists and items
+- [x] Per-member permissions on lists and items
+- [x] Swagger API documentation
+- [x] Integration tests with Vitest
+- [ ] Google sign-in tested end to end
+- [ ] Auth hardening (token expiry, required secret, rate limiting)
+- [ ] AI Quick Add endpoint (Claude API)
+- [ ] Purchase history (the `HistoryItem` table exists but nothing writes to it)
+- [ ] Predictive and complementary suggestions
+- [ ] List owner role and member invitations
+- [ ] Real-time sync (Socket.io)
+- [ ] CI (GitHub Actions)
+- [ ] Deployment
 
 ### 📱 Mobile
-- [x] Expo SDK 57 & Expo Router project setup
-- [x] Tailwind CSS integration via NativeWind
-- [x] Iconography configuration (`phosphor-react-native`)
-- [x] Web preview setup and baseline layout verification
-- [ ] HTTP API Client service (`src/services/api.ts` with `expo-secure-store`)
-- [ ] AuthContext for JWT state management & token persistence
-- [ ] Authentication screens (Login & Register)
-- [ ] Lists dashboard & Item management screens
-- [ ] AI Quick Add screen with real-time parsed item preview
-- [ ] Real-time synchronization hook (`useSharedList` with Socket.io)
+- [x] Expo SDK 57 and Expo Router setup
+- [x] API client with token storage (SecureStore, or localStorage on web)
+- [x] Auth context and protected routes
+- [x] Login, register and profile screens
+- [x] Lists and items screens
+- [ ] Edit items and rename lists
+- [ ] AI Quick Add (screen ready, waiting for the API)
+- [ ] Google sign-in
+- [ ] Real-time sync
 
 ## 📄 License
 
